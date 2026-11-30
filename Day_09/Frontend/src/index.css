@@ -85,3 +85,28 @@ html{
 .note-create-form button:active {
   transform: scale(0.97);
 }
+.note button {
+  margin-top: 0.8rem;
+  margin-right: 0.5rem;
+  padding: 0.4rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  background: #646cff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.note button:hover {
+  background: #535bf2;
+}
+
+.note button:last-child {
+  background: #e5484d;
+}
+
+.note button:last-child:hover {
+  background: #c93a3f;
+}
