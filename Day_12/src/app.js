@@ -1,7 +1,7 @@
 const express = require("express")
 const authRouter = require("./routes/auth.routes")
-const cookieParser = require("cookie-parser")
-
+const cookieParser = require("cookie-parser") 
+// install cookie parser and set in cookie storage 
 const app = express()
 
 app.use(express.json())
