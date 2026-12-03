@@ -1,6 +1,6 @@
 const express = require("express")
 const userModel = require("../models/user.model")
-const { response } = require("../app")
+// const { response } = require("../app")
 const jwt = require("jsonwebtoken")
 
 const authRouter = express.Router()
@@ -33,7 +33,7 @@ authRouter.post("/register",async (req,res)=>{
 res.cookie("jwt_token",token)
 
 res.status(201).json({
-    messsage:"user registered successfully",
+    message:"user registered successfully",
     user,
     token
 })
