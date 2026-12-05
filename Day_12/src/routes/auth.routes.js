@@ -1,6 +1,6 @@
 const express = require("express")
 const userModel = require("../models/user.model")
-// const { response } = require("../app")
+const { response } = require("../app")
 const jwt = require("jsonwebtoken")
 
 const authRouter = express.Router()
