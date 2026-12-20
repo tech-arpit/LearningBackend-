@@ -1,0 +1,363 @@
+# User Authentication System (Express.js)
+
+## Overview
+In this code, we created a basic Authentication System using:
+- Express.js – To create API routes.
+- MongoDB (Mongoose) – To store and retrieve users.
+- Crypto – To hash passwords.
+- JWT (JSON Web Token) – To authenticate users.
+- Cookies – To store authentication tokens on the client side.
+
+We have implemented 3 APIs:
+1. Register
+2. Get-Me
+3. Login
+
+---
+
+## 1. Importing Packages
+
+```js
+const express = require("express");
+const authRouter = express.Router();
+const userModel = require("../models/user.model");
+const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
+```
+
+**Explanation:**
+- `express.Router()` creates a separate router for authentication routes.
+- `userModel` interacts with the User collection in MongoDB.
+- `crypto` is used to hash passwords.
+- `jsonwebtoken` is used to create and verify JWT tokens.
+
+---
+
+## 2. Register API
+
+**Route:** `POST /api/auth/register`
+
+**Purpose:** To create a new user account.
+
+### Step 1: Get user details
+
+```js
+const { name, email, password } = req.body;
+```
+Gets name, email and password from the request body.
+
+### Step 2: Check whether the user already exists
+
+```js
+const isUserExists = await userModel.findOne({ email });
+```
+- Searches MongoDB for a user with the given email.
+- If the user already exists, we return an error.
+
+```js
+if (isUserExists) {
+  return res.status(409).json({
+    message: "user already exists"
+  });
+}
+```
+- `409` = Conflict.
+- Prevents duplicate registrations with the same email.
+
+### Step 3: Create a new user
+
+```js
+const user = await userModel.create({
+  name,
+  email,
+  password: crypto.createHash('sha256')
+    .update(password)
+    .digest('hex')
+});
+```
+
+**Understanding password hashing:**
+- We never store passwords in plain text.
+- `createHash('sha256')` creates a SHA-256 hash.
+- `update(password)` provides the password as input.
+- `digest('hex')` returns the hash in hexadecimal format.
+- The hashed password is stored in MongoDB.
+
+### Step 4: Generate JWT token
+
+```js
+const token = jwt.sign({
+  id: user._id,
+}, process.env.JWT_SECRET, {
+  expiresIn: "1h"
+});
+```
+
+- `jwt.sign()` generates a JWT token.
+- `user._id` identifies the user.
+- `JWT_SECRET` is used to sign the token and should be stored in the environment variables.
+- `expiresIn: "1h"` means the token expires after one hour.
+
+### Step 5: Store token in cookie
+
+```js
+res.cookie("token", token);
+```
+
+- Stores the JWT token in a cookie named `token` on the client's browser.
+- The browser can send this cookie with future requests.
+
+### Step 6: Send success response
+
+```js
+res.status(201).json({
+  message: "user registered successfully",
+  user: {
+    name: user.name,
+    email: user.email,
+  }
+});
+```
+
+- `201` = Created.
+- Sends a success message and basic user details.
+
+---
+
+## 3. Get-Me API
+
+**Route:** `GET /api/auth/get-me`
+
+**Purpose:** To get the details of the currently authenticated user.
+
+### Step 1: Get token from cookie
+
+```js
+const token = req.cookies.token;
+```
+Reads the JWT token from the browser cookie.
+
+### Step 2: Verify JWT token
+
+```js
+const decoded = jwt.verify(token, process.env.JWT_SECRET);
+```
+
+- Verifies whether the token is valid.
+- Checks its signature and expiration.
+- Returns the decoded payload if valid.
+
+### Step 3: Find user in database
+
+```js
+const user = await userModel.findById(decoded.id);
+```
+
+- Gets the user ID from the decoded token.
+- Searches MongoDB using that ID.
+
+### Step 4: Send user details
+
+```js
+res.json({
+  name: user.name,
+  email: user.email,
+});
+```
+
+Returns the currently authenticated user's name and email.
+
+---
+
+## 4. Login API
+
+**Route:** `POST /api/auth/login`
+
+**Purpose:** To authenticate an existing user.
+
+### Step 1: Get email and password
+
+```js
+const { email, password } = req.body;
+```
+Gets email and password from the request body.
+
+### Step 2: Find user using email
+
+```js
+const user = await userModel.findOne({ email });
+```
+
+Searches MongoDB for the user with the given email.
+
+```js
+if (!user) {
+  return res.status(404).json({
+    message: "User not found"
+  });
+}
+```
+
+- `404` = Not Found.
+- If the user does not exist, login is rejected.
+
+### Step 3: Hash the entered password
+
+```js
+const hash = crypto.createHash('sha256')
+  .update(password)
+  .digest('hex');
+```
+
+- The password stored in MongoDB is already hashed.
+- We cannot directly compare a plain-text password with a hashed password.
+- Therefore, we hash the entered password using the same algorithm.
+
+**Important:** With SHA-256, the same input produces the same hash.
+
+### Step 4: Compare passwords
+
+```js
+const isPasswordValid = hash === user.password;
+```
+
+Compares the newly generated hash with the hash stored in MongoDB.
+
+```js
+if (!isPasswordValid) {
+  return res.status(401).json({
+    message: "Password is invalid"
+  });
+}
+```
+
+- `401` = Unauthorized.
+- If the passwords do not match, login is rejected.
+
+### Step 5: Generate JWT token
+
+```js
+const token = jwt.sign({
+  id: user._id,
+}, process.env.JWT_SECRET, {
+  expiresIn: "1h"
+});
+```
+
+Creates a JWT token for the authenticated user.
+
+### Step 6: Store token in cookie
+
+```js
+res.cookie("token", token);
+```
+
+Stores the token in the browser's cookie.
+
+### Step 7: Send success response
+
+```js
+res.json({
+  message: "User logged in successfully",
+  user: {
+    name: user.name,
+    email: user.email,
+  }
+});
+```
+
+Returns a successful login message and user details.
+
+---
+
+## 5. Export Router
+
+```js
+module.exports = authRouter;
+```
+
+- Exports the authentication router.
+- Allows us to use these routes in the main Express application.
+
+Example:
+
+```js
+app.use("/api/auth", authRouter);
+```
+
+This connects the authentication routes to `/api/auth`.
+
+---
+
+## 6. Important Concepts to Remember
+
+| Concept | Meaning |
+|---|---|
+| Hashing | Converts a password into a hash |
+| JWT | Used for authentication |
+| Cookie | Stores a token in the browser |
+| jwt.sign() | Creates a JWT token |
+| jwt.verify() | Verifies a JWT token |
+| findOne() | Finds one matching document |
+| findById() | Finds a document using its ID |
+| create() | Creates a new document |
+| req.body | Gets data sent by the client |
+| req.cookies | Gets cookies sent by the client |
+| res.json() | Sends a JSON response |
+| process.env | Accesses environment variables |
+
+---
+
+## 7. Complete Authentication Flow
+
+### Registration
+1. User enters name, email and password.
+2. Check whether the email already exists.
+3. If it exists, return an error.
+4. If not, hash the password.
+5. Save the user in MongoDB.
+6. Generate a JWT token.
+7. Store the token in a cookie.
+8. Return a success response.
+
+### Login
+1. User enters email and password.
+2. Find the user using email.
+3. If the user does not exist, return an error.
+4. Hash the entered password.
+5. Compare it with the stored password hash.
+6. If incorrect, return an error.
+7. If correct, generate a JWT token.
+8. Store the token in a cookie.
+9. Return a success response.
+
+### Get-Me
+1. Read the token from the cookie.
+2. Verify the JWT token.
+3. Extract the user ID from the decoded token.
+4. Find the user in MongoDB.
+5. Return the user's name and email.
+
+---
+
+
+## Quick Revision
+
+- **Register:** Create a new user and generate a token.
+- **Login:** Verify user credentials and generate a token.
+- **Get-Me:** Verify the token and retrieve user details.
+- **Crypto:** Hashes passwords.
+- **JWT:** Identifies an authenticated user.
+- **Cookie:** Stores the authentication token on the client side.
+
+**Main thing to understand:** Registration creates an account, login verifies the account, and Get-Me uses the JWT token to identify the currently authenticated user.
+
+## 8. Important Improvements for Real-World Projects
+
+1. Use **bcrypt or Argon2** instead of SHA-256 for password storage. SHA-256 is too fast for password hashing and does not provide built-in salting.
+2. Use `httpOnly`, `secure` and appropriate `sameSite` settings when creating authentication cookies.
+3. Use `try-catch` or error-handling middleware to handle database and JWT errors.
+4. Install and configure `cookie-parser` to read `req.cookies`.
+5. Validate user input before saving it to the database.
+
+---
