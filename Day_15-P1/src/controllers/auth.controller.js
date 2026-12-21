@@ -22,6 +22,7 @@ async function registerController(req, res){
   //         message:"user already exist by username"
   //     })
   // }
+  
   const isUserAlreadyExists = await userModel.findOne({
     $or: [{ username }, { email }],
   });
