@@ -1,0 +1,22 @@
+Instagram Features 
+=====================
+
+
+
+====>> Authentication 
+=> register (1. userKaDataSaveKrna 2. TokenUserKoDena)
+=> login 
+=> logout (token blacklisting )
+=> OTP based registration 
+
+====>>>POST
+--> create 
+-->can see the feed
+---> like posts (collection types )
+--->save posts 
+
+
+=========>>>>>users 
+
+--> followers 
+---> following 
