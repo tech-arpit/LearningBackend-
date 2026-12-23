@@ -114,7 +114,7 @@ async function loginController(req, res){
         bio: user.bio,
         profileImage: user.profileImage 
     }
-})
+ })
 
 }
 
